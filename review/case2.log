@@ -1,0 +1,13 @@
+tries 3421
+reject 1 2409
+reject 4 715
+reject 5 157
+reject 6 60
+parity trick ok 77
+full path 154
+max|P0| 53
+max n 1214
+phase realised 154
+reject 7 1
+reject 9 2
+ALL OK

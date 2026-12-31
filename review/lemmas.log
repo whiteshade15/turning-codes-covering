@@ -1,0 +1,15 @@
+sets 1977
+0.4 477320
+0.4 tight 103240
+2.2 450076
+2.1 1977
+3.2 43644
+3.2 max ratio x100 61
+2.4 65428
+2.4 T>=4 19280
+4.2 1883836
+4.2 as WRITTEN fails at z=r1 (on r1->b0, right of q->r2) 188437
+4.3 lost points 211416
+4.1 triangles 155288
+4.1 sets 1947
+ALL OK 67.5 s
