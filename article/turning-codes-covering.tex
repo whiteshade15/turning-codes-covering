@@ -1,0 +1,487 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.7cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,enumitem,tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[colorlinks=true,allcolors=blue!50!black]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\Lt}{\mathtt L}
+\newcommand{\Rt}{\mathtt R}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\CH}{\operatorname{CH}}
+\newcommand{\ld}[2]{#1{\to}#2}
+\newcommand{\op}[1]{\overline{#1}}
+\setlist[enumerate]{itemsep=2pt,topsep=4pt}
+\setlist[itemize]{itemsep=2pt,topsep=4pt}
+\title{Covering complete geometric graphs by $o(n^2)$ spanning paths\\ with a prescribed turning code}
+\author{Cyrus White\thanks{GitHub: \texttt{whiteshade15}. Repository for this paper: \url{https://github.com/whiteshade15/turning-codes-covering}.}}
+\date{31 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Let $S$ be a set of $n$ points in general position in the plane. A spanning path $p_1p_2\dots p_n$ on $S$ turns left or right at each of its $n-2$ inner vertices; the resulting word in $\{\Lt,\Rt\}^{n-2}$ is its turning code. Anti\'c, Elashmawi, Gli\v{s}i\'c, Saghafian, Tkadlec and Wenk proved that for every code $w$ each edge of the complete geometric graph $K_n[S]$ lies on a spanning path with code $w$, and conjectured that $o(n^2)$ such paths suffice to cover all edges. We prove this conjecture. The bound is uniform: for every $\eps>0$ there is $n_0(\eps)$ such that $\eps n^2$ paths suffice for all $n\ge n_0(\eps)$, all $S$ and all $w$. The paths may cross themselves, and the proof gives no explicit rate.
+\end{abstract}
+
+\section{Introduction}
+Throughout, $S$ is a set of $n$ points in the plane with no three on a line, and $K_n[S]$ is the complete geometric graph on $S$. A \emph{spanning path} on $S$ is an ordering $(p_1,\dots,p_n)$ of $S$; its edges are the segments $p_ip_{i+1}$, which are allowed to cross. Its \emph{turning code} is the word $w_1\dots w_{n-2}\in\{\Lt,\Rt\}^{n-2}$ in which $w_{i-1}$ records whether the path turns left or right at $p_i$, for $2\le i\le n-1$.
+
+Turning codes were introduced by Anti\'c, Elashmawi, Gli\v{s}i\'c, Saghafian, Tkadlec and Wenk \cite{AEGSTW}. Among other results they proved that for every $S$ and every code $w$, each edge of $K_n[S]$ lies on a spanning path with code $w$ \cite[Theorem~1.6]{AEGSTW}. Taking one path per edge covers $K_n[S]$ by at most $\binom n2$ paths with code $w$. They conjectured that far fewer are enough.
+
+\begin{conjecture}[{\cite[Conjecture~4.3]{AEGSTW}}]\label{conj}
+For any set $S$ of $n$ points in general position and any code $w\in\{\Lt,\Rt\}^{n-2}$, there is a covering of $K_n[S]$ by $o(n^2)$ spanning paths with code $w$.
+\end{conjecture}
+
+We prove the conjecture, with a bound that depends neither on $S$ nor on $w$.
+
+\begin{theorem}\label{main}
+For every $\eps>0$ there is $n_0$ such that for every $n\ge n_0$, every set $S$ of $n$ points in general position and every code $w\in\{\Lt,\Rt\}^{n-2}$, the edges of $K_n[S]$ can be covered by at most $\eps n^2$ spanning paths with code $w$.
+\end{theorem}
+
+\paragraph{Context.}
+A path has $n-1$ edges, so at least $n/2$ paths are always needed. For the two \emph{zigzag} codes $\Lt\Rt\Lt\Rt\dots$ and $\Rt\Lt\Rt\Lt\dots$ and $S$ in convex position, there are exactly $n$ (directed) spanning paths with the given code \cite[Theorem~1.1]{AEGSTW}, so the family to choose from can be very small; this is why the zigzag codes need a separate argument. For points in convex position and all codes, a covering by $O(n\log n)$ paths is announced, with a Lean formalisation, in \cite{Flowers}, where the general case is listed as open. We do not use that work.
+
+Without a condition on the code, $O(n^{3/2})$ plane paths always suffice to cover $K_n[S]$; see \cite{DPSS}, and \cite{AEGSTW}, where this is said to follow from results of Araujo, Dumitrescu, Hurtado, Noy and Urrutia \cite{ADHNU}. Dumitrescu, Pach, Saghafian and Scott ask for the smallest number of \emph{plane} zigzag paths, not necessarily spanning, that cover the edges of every $K_n[S]$ \cite[Problem~10]{DPSS}. It is remarked in \cite{AEGSTW} that a positive answer to Conjecture~\ref{conj} would answer a question of \cite{DPSS} on coverings by zigzag paths. Theorem~\ref{main} gives $o(n^2)$ spanning zigzag paths, but they may cross themselves, whereas \cite[Problem~10]{DPSS} asks for plane paths; so we do not claim an answer to that problem.
+
+\paragraph{Outline.}
+A greedy argument (Section~\ref{sec:prelim}) reduces Theorem~\ref{main} to the statement that every dense set $H$ of edges has at least $t$ edges on a single spanning path with code $w$, for each constant $t$. There are two cases.
+
+If $w$ has two equal consecutive letters at a bounded distance or more from both ends (Section~\ref{sec:double}), a dense $H$ contains a complete bipartite piece whose two classes are well ordered with respect to each other. A path going back and forth in this piece can follow any code. The double letter lets the path escape to the convex hull of the remaining points, after which these points can be added.
+
+Otherwise $w$ alternates except near its ends. Section~\ref{sec:rotation} studies the map that rotates a line alternately about its two contact points. This map is injective on directed edges with a sign, and long orbit segments during which no point is met by the backward half of the line are parts of zigzag spanning paths. If such segments never contain $t$ edges of $H$, then many edges of $H$ separate many points that are \emph{deep}, that is, of large Tukey depth (Section~\ref{sec:deep}). Around a deep point there are many triangles, and a zigzag can turn around such a point and change its position almost freely; Section~\ref{sec:moves} uses this to build the required path.
+
+\section{Preliminaries}\label{sec:prelim}
+\paragraph{Orientation.}
+For distinct $x,y,z\in S$ we write $(x,y,z)=\Rt$ if the path $xyz$ turns right at $y$, and $(x,y,z)=\Lt$ otherwise. For $\sigma\in\{\Lt,\Rt\}$ let $\op\sigma$ be the other letter. The \emph{right side} (\emph{left side}) of $\ld xy$ is the open half-plane to the right (left) of the directed line from $x$ to $y$; so $z$ is right of $\ld xy$ if and only if $(x,y,z)=\Rt$. The $\sigma$ side of $\ld xy$ is the right side if $\sigma=\Rt$ and the left side if $\sigma=\Lt$. Orientation is invariant under cyclic shifts and is reversed by transpositions; hence
+\begin{equation}\label{eq:turn}
+(x,y,z)=\Rt \iff z \text{ is right of } \ld xy \iff (y,x,z)=\Lt .
+\end{equation}
+In a path $(p_1,\dots,p_n)$ with code $w$, the \emph{letter at} $p_i$ is $w_{i-1}$. Reversing a path reverses its code and exchanges $\Lt$ and $\Rt$.
+
+A \emph{hull vertex} of a finite set $Q$ is a vertex of its convex hull $\CH(Q)$.
+
+\begin{lemma}[Peeling lemma {\cite[Lemma~1.2]{AEGSTW}}]\label{peel}
+Let $Q$ be a finite set in general position and $v$ a hull vertex of $Q$. For every code of length $|Q|-2$ there is a spanning path on $Q$ that starts at $v$ and has this code.
+\end{lemma}
+The proof is short: at each step go to one of the two neighbours of the current point on the hull of the remaining points, so that all the points still to be visited lie on the side given by the next letter.
+
+\begin{lemma}[Attaching]\label{attach}
+Let $(y_1,\dots,y_m)$, $m\ge2$, be a path, $\sigma\in\{\Lt,\Rt\}$, and let $X$ be a non-empty set of points, disjoint from the path, all on the $\sigma$ side of $\ld{y_1}{y_2}$. Then for every code there is a spanning path on $X\cup\{y_1\}$ that ends at $y_1$ and has this code; followed by $y_2$, it makes the turn $\sigma$ at $y_1$. Similarly, if all points of $X$ are on the $\sigma$ side of $\ld{y_{m-1}}{y_m}$, there is a spanning path on $X\cup\{y_m\}$ with any prescribed code that starts at $y_m$, and the turn at $y_m$ is $\sigma$.
+\end{lemma}
+\begin{proof}
+All of $X$ is strictly on one side of the line $y_1y_2$, so $y_1$ is a hull vertex of $X\cup\{y_1\}$ and Lemma~\ref{peel} (applied to the reversed path) gives the path. If $x\in X$ precedes $y_1$, then $(x,y_1,y_2)=(y_1,y_2,x)=\sigma$. The second statement is proved in the same way, with $(y_{m-1},y_m,x)=\sigma$.
+\end{proof}
+
+\paragraph{Reduction.}
+\begin{proposition}\label{mainlemma}
+For all $\eps>0$ and $t\ge1$ there is $n_0$ such that if $n\ge n_0$, $|S|=n$, $w\in\{\Lt,\Rt\}^{n-2}$ and $H$ is a set of at least $\eps n^2$ edges of $K_n[S]$, then some spanning path with code $w$ contains at least $t$ edges of $H$.
+\end{proposition}
+\begin{proof}[Proof of Theorem~\ref{main} from Proposition~\ref{mainlemma}]
+Let $t\ge1/\eps$. As long as at least $\frac\eps4n^2$ edges are uncovered, Proposition~\ref{mainlemma}, applied with $\eps/4$ to the set of uncovered edges, gives a path with code $w$ that covers at least $t$ of them. This happens at most $\binom n2/t\le\frac\eps2n^2$ times. Each of the fewer than $\frac\eps4n^2$ edges left lies on a path with code $w$ by \cite[Theorem~1.6]{AEGSTW}. (Besides Lemma~\ref{peel}, this is the only result of \cite{AEGSTW} that the proof uses.)
+\end{proof}
+
+The rest of the paper proves Proposition~\ref{mainlemma}. We fix $\eps$ and $t$, and put $m_0=2t+6$. The letters $O(\cdot)$ and ``$n$ large'' refer to constants that depend only on $\eps$ and $t$.
+
+\paragraph{Two tools.}
+\begin{theorem}[Erd\H os \cite{Erdos64}, see also {\cite[Theorem~6.2]{Smo}}]\label{erdos}
+For all $r,m\ge 1$ and $\delta>0$ and for $n$ large, every $r$-partite $r$-uniform hypergraph with at most $n$ vertices in each class and at least $\delta n^r$ edges contains a complete $r$-partite subhypergraph with $m$ vertices in each class.
+\end{theorem}
+The classes of this subhypergraph lie in different classes of the given one.
+We apply Theorem~\ref{erdos} to sets of $r$-tuples of distinct points of $S$: a uniformly random partition of $S$ into $r$ classes keeps in expectation a fraction $r^{-r}$ of the tuples having their $i$-th entry in the $i$-th class for all $i$, so some partition keeps this many. The $r$ sets obtained are then disjoint.
+
+\begin{theorem}[Product Ramsey theorem, see {\cite[Section~5.1]{GRS}} and {\cite[Theorem~4.1]{BF}}]\label{pramsey}
+For all $r,c,m$ and $k_1,\dots,k_r\ge0$ there is $M$ such that if $P_1,\dots,P_r$ are sets of size at least $M$ and the families $(K_1,\dots,K_r)$ with $K_i\subseteq P_i$, $|K_i|=k_i$, are coloured with $c$ colours, then there are $P_i'\subseteq P_i$ of size $m$ for which all families with $K_i\subseteq P_i'$ have the same colour.
+\end{theorem}
+
+We call the sets to which this is applied \emph{parts}. Let $P_1,\dots,P_r$ be disjoint large subsets of $S$, each with an arbitrary fixed linear order, called the \emph{index order}. Apply Theorem~\ref{pramsey} once for each choice of two or three different parts, the colour being the orientation of the triple formed by two points of one part (in index order) and one point of another, or by one point of each of three parts. Each application passes to subsets, so the earlier conclusions are kept. After this we have, in parts of any prescribed size:
+\begin{enumerate}[label=(H\arabic*)]
+\item\label{H1} for $i\ne k$ the orientation $(q,p,p')$ is the same for all $q\in P_k$ and all $p<p'$ in $P_i$;
+\item\label{H2} for three different parts $P_i,P_j,P_k$ the orientation $(p,p',p'')$ is the same for all $p\in P_i$, $p'\in P_j$, $p''\in P_k$.
+\end{enumerate}
+By \ref{H1}, for each $q\in P_k$ the relation ``$p'$ is right of $\ld qp$'' on $P_i$ is the index order or its reverse, and which of the two depends only on $(k,i)$.
+
+\paragraph{Few extreme directions.}
+\begin{lemma}\label{extreme}
+Let $o$ be a point and $Q$ a finite set with $o\notin Q$ and $Q\cup\{o\}$ in general position, and let $k\ge1$. At most $2k-1$ points $q\in Q$ have fewer than $k$ points of $Q$ on the right side of $\ld oq$. The same holds for the left side.
+\end{lemma}
+\begin{proof}
+Let $q_0$ be such a point. Fewer than $k$ points of $Q$ are right of $\ld o{q_0}$. The others are $q_0$ and the points left of $\ld o{q_0}$; order them by the angle in $[0,\pi)$ measured counterclockwise from the ray $oq_0$. The $i-1$ points before the $i$-th one, $q'$, are right of $\ld o{q'}$. So only the first $k$ of them can have fewer than $k$ points on the right.
+\end{proof}
+
+\section{Codes with a double letter far from the ends}\label{sec:double}
+A \emph{double} of $w$ is an index $j$ with $w_j=w_{j+1}$. In this section we assume that $w$ has a double $j$ with $m_0+1\le j\le n-3-m_0$, and prove Proposition~\ref{mainlemma} for such $w$.
+
+Reversing paths turns a double $j$ into a double $n-2-j$, and $H$ is a set of undirected edges. So we may assume that some double lies in $[m_0+1,\frac{n-2}2]$. Let $j$ be the \emph{smallest} double that is at least $m_0+1$; put $m=m_0$ and $p=j-m\ge1$.
+
+\paragraph{Shape of the path.}
+The path will be
+\[
+(\text{path on }X),\ y_1,\dots,y_m,\ c,\ d,\ (\text{path on the other points}),\qquad |X|=p .
+\]
+So $y_i$ has letter $w_{p+i-1}$. In particular $y_1$ has letter $\sigma:=w_p$ and $y_m$ has letter $\tau:=w_{j-1}$, while $c$ and $d$ have letters $w_j=w_{j+1}=:\lambda$. The edges of $H$ will be the edges $y_iy_{i+1}$.
+
+\paragraph{The ladder.}
+Let $\Lambda$ be the set of hull vertices of $S$. For each $v\in S\setminus\Lambda$ fix a set $\Delta(v)$ of three points of $\Lambda$ whose triangle contains $v$ in its interior; it exists by Carath\'eodory's theorem and general position. Remove from $H$ the at most $3n$ edges $uv$ with $v\notin\Lambda$ and $u\in \Delta(v)$. Direct each remaining edge arbitrarily, $\ld uv$, and colour it by three pieces of information: whether $u\in\Lambda$; whether $v\in\Lambda$; and a side of $\ld uv$ that contains at least $\frac{n-2}2$ points of $S$, which we call the \emph{major} side (the right one in case of equality). By the pigeonhole principle, Theorem~\ref{erdos} with $r=2$ and Theorem~\ref{pramsey}, for $n$ large there are disjoint sets $U,V$ of size $M=2m+10$ such that all pairs $uv$ with $u\in U$, $v\in V$ are in $H$, are directed from $U$ to $V$ and have the same colour, and such that \ref{H1} holds for $U,V$. By \eqref{eq:turn} and \ref{H1} there are linear orders $<$ on $U$ and on $V$ with
+\begin{equation}\label{eq:ladder}
+\begin{aligned}
+u<u' &\iff u'\text{ is right of }\ld uv &&(\text{for one, equivalently for all, }v\in V),\\
+v<v' &\iff v'\text{ is right of }\ld uv &&(\text{for one, equivalently for all, }u\in U).
+\end{aligned}
+\end{equation}
+By \eqref{eq:turn}, in a path that alternates between $U$ and $V$,
+\begin{equation}\label{eq:updown}
+\begin{aligned}
+&\text{the letter at $v\in V$ between $u$ and $u'$ (in this order) is $\Rt$ if and only if $u<u'$;}\\
+&\text{the letter at $u\in U$ between $v$ and $v'$ (in this order) is $\Lt$ if and only if $v<v'$.}
+\end{aligned}
+\end{equation}
+So the letters wanted at $y_2,\dots,y_{m-1}$ only prescribe, for each two successive points of $U$ on the path, which one is larger, and similarly in $V$. Such an up--down pattern is realised by distinct elements of any linear order with at least as many elements as the pattern. We can therefore choose $y_1,\dots,y_m$, alternating between $U$ and $V$, with the right letters at $y_2,\dots,y_{m-1}$, and leave the two smallest and the two largest elements of $U$ and of $V$ unused. We choose the class of $y_1$ so that the $\sigma$ side of $\ld{y_1}{y_2}$ is the major side of the edge $y_1y_2$; this is possible since exchanging the roles of $U$ and $V$ reverses the direction in which the edge is traversed. The path $y_1\dots y_m$ has $m-1\ge t$ edges, all in $H$.
+
+\paragraph{The set $X$.}
+We reserve a set $R_0$ of at most four points.
+\begin{itemize}
+\item If the class of $y_m$ is contained in $\Lambda$, let $R_0$ consist of the two smallest and the two largest elements of this class.
+\item Otherwise this class is disjoint from $\Lambda$, and we put $R_0=\Delta(y_m)$.
+\end{itemize}
+In both cases $R_0$ is disjoint from $\{y_1,\dots,y_m\}$. In the second case this holds since $R_0\subseteq\Lambda$ and since no point of the other class is in $\Delta(y_m)$, by the removal of edges above.
+
+We now choose a set $X$ of $p$ points on the $\sigma$ side of $\ld{y_1}{y_2}$, disjoint from $R_0$ and from $\{y_1,\dots,y_m\}$. There are enough points:
+\begin{itemize}
+\item If $p\le m$, we have $\frac{n-2}2-m-4\ge m$ for $n$ large.
+\item If $p\ge m+1$, then by the choice of $j$ no index in $[p,j-1]$ is a double, so the letters $w_p,\dots,w_j$ alternate. We claim that $y_3,\dots,y_m$ are on the $\op\sigma$ side of $\ld{y_1}{y_2}$. Suppose first that $y_1\in U$ and $\sigma=\Lt$. Then the letters at the points of $V$ are $\Rt$ and those at the points of $U$ are $\Lt$, so by \eqref{eq:updown} both sequences $y_1,y_3,\dots$ and $y_2,y_4,\dots$ increase, and by \eqref{eq:ladder} the points $y_3,\dots,y_m$ are right of $\ld{y_1}{y_2}$. The other three cases follow by reflection and by exchanging $U$ and $V$. So at most the four points of $R_0$ are lost, and $\frac{n-2}2-4\ge j-m=p$ since $j\le\frac{n-2}2$ and $m\ge4$.
+\end{itemize}
+By Lemma~\ref{attach} the path on $X$ can be put before $y_1$, with the required letters up to and including the one at $y_1$.
+
+\paragraph{Escape to the hull.}
+Let $Z=S\setminus(X\cup\{y_1,\dots,y_m\})$; then $R_0\subseteq Z$. Put $v=y_m$ and $u=y_{m-1}$. We look for distinct $c,d\in Z$ such that
+\begin{equation}\label{eq:escape}
+c\text{ is on the $\tau$ side of }\ld uv,\qquad (v,c,d)=\lambda,\qquad Z\setminus\{c,d\}\text{ is on the $\lambda$ side of }\ld cd .
+\end{equation}
+By symmetry let $\lambda=\Lt$.
+
+\emph{The class of $v$ is contained in $\Lambda$.} By \eqref{eq:ladder}, and since $v$ is not one of the two smallest or two largest elements of its class, $R_0$ has two points on each side of the line $uv$. The points of $R_0\cup\{v\}$ are hull vertices of $S$, hence of $Q=Z\cup\{v\}$. Let $v,e_1,\dots,e_k$ be the hull vertices of $Q$ in counterclockwise order. Two of them, $e_i$ and $e_{i'}$ with $i<i'\le k$, are on the $\tau$ side of $\ld uv$. Take $c=e_i$ and $d=e_{i+1}$. All other points of $Q$, including $v$, are left of $\ld cd$, which gives \eqref{eq:escape}.
+
+\emph{The class of $v$ is disjoint from $\Lambda$.} Then $v$ is an interior point of $\CH(Z)$, since $\Delta(v)\subseteq Z$. So $Z$ has hull vertices strictly on both sides of the line $uv$. Let $c$ be a hull vertex of $Z$ on the $\tau$ side and $d$ the next one in counterclockwise order. All of $Z\setminus\{c,d\}$ and the interior point $v$ are left of $\ld cd$, which gives \eqref{eq:escape}.
+
+By \eqref{eq:escape} the letters at $v$ and $c$ are $\tau$ and $\lambda$. By Lemma~\ref{attach} a path on $Z\setminus\{c,d\}$ can be put after $d$, with letter $\lambda$ at $d$ and the required letters afterwards. The result is a spanning path with code $w$ and at least $t$ edges in $H$. This proves Proposition~\ref{mainlemma} for codes with a double in $[m_0+1,n-3-m_0]$.
+
+\section{Alternating codes: the rotation map}\label{sec:rotation}
+From now on $w$ has no double in $[m_0+1,n-3-m_0]$, that is,
+\begin{equation}\label{eq:alt}
+w_i\ne w_{i+1}\quad\text{for } m_0+1\le i\le n-3-m_0 .
+\end{equation}
+So the letters $w_{m_0+1},\dots,w_{n-2-m_0}$ alternate. Put $C=m_0+2$.
+
+\begin{definition}
+A \emph{state} is a pair $s=(\ld ab,\tau)$ with $a\ne b$ in $S$ and $\tau\in\{\Lt,\Rt\}$. There are $2n(n-1)$ states. The $\tau$ side of $\ld ab$ is called \emph{below} $s$ and the $\op\tau$ side \emph{above} $s$. Let $k(s)$ be the number of points of $S$ above $s$.
+
+Suppose that some point of $S$ is below $s$. Rotate the ray from $b$ through $a$ about $b$, towards the side below $s$, until it meets a point $a'$ of $S$ for the first time. We put $\psi(s)=(\ld b{a'},\op\tau)$. The \emph{swept wedge} of this step is the open wedge at $b$ between the rays $ba$ and $ba'$; the \emph{back wedge} is the opposite open wedge at $b$. If no point is below $s$, then $\psi(s)$ is undefined.
+\end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.05,>=Stealth]
+\coordinate (b) at (0,0);
+\fill[blue!12] (0,0) -- (3.2,0) arc (0:40:3.2) -- cycle;
+\fill[orange!22] (0,0) -- (-2.6,0) arc (180:220:2.6) -- cycle;
+\draw[dashed] (-3,0)--(3.6,0);
+\draw[dashed] (220:3)--(40:3.6);
+\draw[->,thick] (2.6,0)--(0.09,0);
+\draw[->,thick] (0,0)--(40:2.72);
+\fill (b) circle (2pt) node[below right=1pt] {$b$};
+\fill (2.6,0) circle (2pt) node[below] {$a$};
+\fill (40:2.8) circle (2pt) node[above left] {$a'$};
+\draw[->] (1.5,0) arc (0:36:1.5);
+\node[font=\small] at (20:2.25) {swept};
+\node[font=\small] at (200:1.75) {back};
+\node[font=\small] at (-1.2,1.5) {below $s$ and below $\psi(s)$};
+\node[font=\small] at (1.4,-1.2) {above $s$ and above $\psi(s)$};
+\end{tikzpicture}
+\caption{One step of $\psi$ from $s=(\ld ab,\Rt)$ to $\psi(s)=(\ld b{a'},\Lt)$. The swept wedge contains no point of $S$. Points of the back wedge pass from above to below.}
+\label{fig:rot}
+\end{figure}
+
+If $s=(\ld ab,\Rt)$, the points below $s$ are those met by the ray $ba$ when it turns counterclockwise by an angle in $(0,\pi)$; for $\tau=\Lt$ it turns clockwise. So $a'$ is the first point below $s$ in this rotation, and the rotation angle is in $(0,\pi)$.
+
+\begin{lemma}\label{psi}
+\begin{enumerate}[label=(\alph*)]
+\item\label{psi-inj} $\psi$ is injective, and it is undefined on at most $2n$ states.
+\item\label{psi-status} In a step $s=(\ld ab,\tau)\mapsto\psi(s)=(\ld b{a'},\op\tau)$ the swept wedge contains no point of $S$; the points of the back wedge pass from above to below; $a$ passes to above; $a'$, which was below, and $b$ are on the new line. All other points keep their status (above or below). In particular, if the back wedge contains no point of $S$, then $k(\psi(s))=k(s)+1$.
+\item\label{psi-sum} The sum over all states $s$ in the domain of $\psi$ of the number of points of $S$ in the back wedge is at most $2n^2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\ref{psi-inj} The point $a$ is recovered from $(\ld b{a'},\op\tau)$ as the first point met when the ray $ba'$ is rotated back about $b$. If no point is below $s$, then $ab$ is an edge of $\CH(S)$ and $\tau$ is determined by its direction; there are at most $2n$ such states.
+
+\ref{psi-status} Let $\tau=\Rt$ and measure angles at $b$ counterclockwise from the ray $ba$; let $\theta\in(0,\pi)$ be the angle of $a'$. The side below $s$ is the set of angles $(0,\pi)$, and the side below $\psi(s)$, that is, left of $\ld b{a'}$, is $(\theta,\theta+\pi)$. The swept wedge is $(0,\theta)$ and the back wedge is $(\pi,\pi+\theta)$, which gives all claims. The case $\tau=\Lt$ is symmetric.
+
+\ref{psi-sum} Fix $b$ and $\tau$. For different $a$ the swept wedges are disjoint, since $a'$ is the next point after $a$ in the rotational order around $b$. Hence the back wedges are disjoint, and together they contain at most $n-1$ points. There are $2n$ choices of $(b,\tau)$.
+\end{proof}
+
+A state $s$ with $k(s)\le n-3$ is \emph{compatible} if $\tau=w_{k(s)+1}$. If an edge $ab$ has $k\ge1$ points of $S$ on the left of $\ld ab$ and $k'=n-2-k\ge1$ on the right, then at least one state on this edge is compatible: if $w_{k+1}=\Rt$ take $(\ld ab,\Rt)$, and if $w_{k+1}=\Lt$ take $(\ld ba,\Lt)$. In both cases the points above are those on the left of $\ld ab$.
+
+Let $T\ge1$ be an integer. The \emph{window} of $s$ is the sequence $s,\psi(s),\dots,\psi^{T-1}(s)$. It is \emph{good} if all these states are defined, the back wedges of all $T-1$ steps contain no point of $S$, and $C\le k(s)\le n-2-C-T$.
+
+\begin{lemma}\label{window}
+Suppose that a good window contains a compatible state. Then its $T$ states lie on $T$ different edges, and some spanning path with code $w$ contains all these edges.
+\end{lemma}
+\begin{proof}
+Write the states as $s_i=(\ld{p_i}{p_{i+1}},\tau_i)$, $1\le i\le T$; the letters $\tau_i$ alternate. Put $k=k(s_1)$. By Lemma~\ref{psi}\ref{psi-status}, $k(s_i)=k+i-1$, and points pass from above to below only through back wedges, so here never.
+
+\emph{The points $p_1,\dots,p_{T+1}$ are distinct.} Consecutive ones are distinct by definition. In the step from $s_i$ to $s_{i+1}$ the point $p_i$ passes to above, and it stays above in all later states. A point $p_l$ with $l\ge i+2$ is below $s_{l-2}$, so it is not $p_i$: for $l=i+2$ because $p_i$ is on the line of $s_i$, and for $l>i+2$ because $p_i$ is above $s_{l-2}$.
+
+\emph{The other points.} Let $X$ be the set of points above $s_1$, so $|X|=k$. No $p_l$ is in $X$: for $l\le2$ the point $p_l$ is on the line of $s_1$, and for $l\ge3$ it is below $s_{l-2}$, hence was not above any earlier state. Let $Y=S\setminus(X\cup\{p_1,\dots,p_{T+1}\})$. A point of $Y$ is below $s_1$ and changes status in no step, so it is below $s_T$. Thus $X$ is on the $\op{\tau_1}$ side of $\ld{p_1}{p_2}$ and $Y$ is on the $\tau_T$ side of $\ld{p_T}{p_{T+1}}$.
+
+\emph{The code.} Consider paths of the form (path on $X$), $p_1,\dots,p_{T+1}$, (path on $Y$). The point $p_i$ has letter $w_{k+i-1}$. For $1\le i\le T-1$ the turn at $p_{i+1}$ is $\tau_i$, since $p_{i+2}$ is below $s_i$. By Lemma~\ref{attach} we can attach $X$ and $Y$ with turns $\op{\tau_1}$ at $p_1$ and $\tau_T$ at $p_{T+1}$ and with arbitrary letters elsewhere. So the path can be given code $w$ if
+\[
+w_k=\op{\tau_1}\quad\text{and}\quad w_{k+i}=\tau_i\ \ (1\le i\le T).
+\]
+The condition $w_{k+i}=\tau_i$ says that $s_i$ is compatible. It holds for one $i$. The word $w$ alternates on $[k,k+T]$, because $k\ge C>m_0$ and $k+T\le n-2-C$; the letters $\tau_i$ alternate as well. So all conditions hold.
+\end{proof}
+
+\section{Good windows or deep points}\label{sec:deep}
+Let $H$ be a set of at least $\eps n^2$ edges. Let $\mathcal M$ be the set of compatible states on edges of $H$ that have at least one point of $S$ on each side. At most $n$ edges are excluded, so $|\mathcal M|\ge\eps n^2-n$. Put $T=\lceil16t/\eps\rceil$. If some good window contains $t$ states of $\mathcal M$, Lemma~\ref{window} gives a path as required in Proposition~\ref{mainlemma}. \emph{From now on we assume that every good window contains fewer than $t$ states of $\mathcal M$.}
+
+We say that two states are \emph{within $T$ steps} if one is $\psi^i$ of the other with $0\le i<T$. Since $\psi$ is injective, at most $2T$ states are within $T$ steps of a given state.
+
+\begin{lemma}\label{notgood}
+For $n$ large, at least $\frac\eps3n^2$ states of $\mathcal M$ are within $T$ steps of a state whose step has a non-empty back wedge.
+\end{lemma}
+\begin{proof}
+Count the pairs $(s,i)$ with $0\le i<T$ and $\psi^i(s)\in\mathcal M$. For $s'\in\mathcal M$ and each $i<T$ there is exactly one $s$ with $\psi^i(s)=s'$, unless $s'$ is among the first $T$ states of a $\psi$-orbit that is not a cycle. The first states of these orbits are the states outside the image of $\psi$; there are as many of them as states outside the domain, at most $2n$. So at most $2nT$ states $s'$ are exceptional, and the number of pairs is at least $T|\mathcal M|-2nT^2$. The states $s$ with a good window contribute at most $2n^2t\le\frac\eps8Tn^2$ pairs. As every $s'$ is in at most $T$ pairs, at least
+\[
+|\mathcal M|-\tfrac\eps8n^2-2nT\ \ge\ \tfrac\eps2n^2
+\]
+states of $\mathcal M$ lie in a window that is not good.
+
+A window is not good because it leaves the domain of $\psi$, or because $k(s)\notin[C,n-2-C-T]$, or because one of its back wedges is non-empty. The first reason applies to at most $2nT$ windows. If the second applies, then one side of the line $ab$ of $s$ contains fewer than $C+T$ points of $S$; by Lemma~\ref{extreme} with $o=a$ and $Q=S\setminus\{a\}$ this happens for $O(n)$ states. Each window has at most $T$ states, so these two reasons account for $O(n)$ states of $\mathcal M$. The others lie in a window with a non-empty back wedge.
+\end{proof}
+
+\begin{definition}
+For $\delta>0$, a point $b\in S$ is \emph{$\delta$-deep} if each open half-plane bounded by a line through $b$ contains at least $\delta n$ points of $S$.
+\end{definition}
+
+\begin{lemma}\label{shallow}
+If $b$ is not $\delta$-deep, then for each $\tau$ fewer than $3\delta n$ states $(\ld ab,\tau)$ have a step with a non-empty back wedge.
+\end{lemma}
+\begin{proof}
+Let $h$ be an open half-plane bounded by a line $\ell$ through $b$ and containing fewer than $\delta n$ points of $S$. The line $\ell$ contains at most one other point of $S$; tilting $\ell$ slightly we may assume that it contains none and that no point has been added to $h$. Fewer than $\delta n$ states have $a\in h$, and fewer than $\delta n$ have $a'\in h$, since $a\mapsto a'$ is injective for fixed $b$ and $\tau$. If $a$ and $a'$ are both in the other open half-plane bounded by $\ell$, this half-plane contains the swept wedge, whose angle is less than $\pi$; so the back wedge is contained in $h$. The back wedges are disjoint, so fewer than $\delta n$ of those contained in $h$ are non-empty.
+\end{proof}
+
+\begin{lemma}\label{Hprime}
+There are $\delta,\kappa>0$, depending only on $\eps$ and $t$, such that for $n$ large the following holds. Let $D$ be the set of $\delta$-deep points of $S$. There is $H'\subseteq H$ with $|H'|\ge\frac{\eps}{50}n^2$ such that for each $uv\in H'$ there are at least $\kappa n$ points of $D$ on each side of the line $uv$. In particular $|D|\ge\kappa n$.
+\end{lemma}
+\begin{proof}
+Let $\delta=\frac{\eps}{288T}$ and $K=\frac{96T}\eps$. Call the step at a state $(\ld ab,\tau)$ \emph{bad} if
+\begin{enumerate}[label=(\roman*)]
+\item its back wedge is non-empty and $b$ is not $\delta$-deep, or
+\item its back wedge contains more than $K$ points of $S$.
+\end{enumerate}
+By Lemma~\ref{shallow} fewer than $6\delta n^2$ steps satisfy (i), and by Lemma~\ref{psi}\ref{psi-sum} at most $2n^2/K$ satisfy (ii). So at most $2T(6\delta n^2+2n^2/K)=\frac\eps{12}n^2$ states are within $T$ steps of a bad step. By Lemma~\ref{notgood} at least $\frac\eps4n^2$ states $s'\in\mathcal M$ remain that are within $T$ steps of a step with a non-empty back wedge but not of a bad step.
+
+For each of them choose a state $s''=(\ld ab,\tau)$ within $T$ steps of $s'$ whose step has a non-empty back wedge. Then $b\in D$. All steps between $s'$ and $s''$ are within $T$ steps of $s'$, so each has at most $K$ points in its back wedge. By Lemma~\ref{psi}\ref{psi-status} at most $K+2$ points change status in such a step. So the set of points above $s'$ and the set of points above $s''$ differ in at most $T(K+2)$ points, and the same holds for the sets of points below.
+
+Put $\kappa'=\frac\eps{100T}$ and $\kappa=\kappa'/2$. For each $a\in S$, Lemma~\ref{extreme} with $o=a$, $Q=D\setminus\{a\}$ and $k=\lceil\kappa'n\rceil$ shows that at most $4k$ points $b\in D$ are such that one side of the line $ab$ contains fewer than $\kappa'n$ points of $D$. So at most $8kn=8\kappa'n^2+O(n)$ states $(\ld ab,\tau)$ with $b\in D$ have this property, and at most $16T\kappa'n^2+O(n)=0.16\,\eps n^2+O(n)$ states are within $T$ steps of one of them. For at least $0.08\,\eps n^2$ of the states $s'$, then, $s''$ has at least $\kappa'n$ points of $D$ on each side, and for $n$ large $s'$ has at least $\kappa'n-T(K+2)\ge\kappa n$ points of $D$ on each side. Each edge carries four states, so these states lie on at least $\frac{\eps}{50}n^2$ edges of $H$.
+\end{proof}
+
+\section{Paths through deep points}\label{sec:moves}
+We keep $\delta,\kappa,D,H'$ from Lemma~\ref{Hprime}. In this section we construct a spanning path with code $w$ that contains $2t$ edges of $H'$. This completes the proof of Proposition~\ref{mainlemma}.
+
+\subsection{Triangles around deep points}
+\begin{lemma}\label{triangles}
+For $n$ large, each $b\in D$ is in the interior of at least $(\delta n/10)^3$ triangles with vertices in $S$.
+\end{lemma}
+\begin{proof}
+Let $\ell=\lfloor\delta n/9\rfloor$, so each open half-plane bounded by a line through $b$ contains at least $9\ell$ points. We identify the points of $S\setminus\{b\}$ with their directions from $b$; no two directions are equal or opposite. Cut $S\setminus\{b\}$, in counterclockwise order, into consecutive blocks of $\ell$ points and possibly one shorter block. The number $B$ of full blocks satisfies $(B+1)\ell>n-1$. The closed arcs spanned by the full blocks are disjoint, hence so are the opposite arcs. So for some full block $J_1$, with arc $[\alpha,\beta]$, the opposite arc $[\alpha+\pi,\beta+\pi]$ contains at most $(n-1)/B<\frac{B+1}B\ell\le2\ell$ points.
+
+The open half-circle $(\alpha,\alpha+\pi)$ contains at least $9\ell$ points, fewer than $\ell$ of them in $J_1$. So $\beta<\alpha+\pi$, and $(\beta,\alpha+\pi)$ contains more than $8\ell$ points and therefore a full block. Let $J_2$ be the last full block contained in it, and $\gamma$ the direction of the first point of $J_2$. Between $J_2$ and $\alpha+\pi$ there are fewer than $2\ell$ points: part of one full block, and possibly the shorter block. The open half-circle $(\gamma,\gamma+\pi)$ contains at least $9\ell$ points. Fewer than $\ell$ of them are in $J_2$ and fewer than $4\ell$ are after $J_2$ and at most at $\beta+\pi$. So more than $4\ell$ are in $(\beta+\pi,\gamma+\pi)$. Let $J_3$ consist of $\ell$ of these.
+
+Let $x\in J_1$, $y\in J_2$, $z\in J_3$, viewed as angles. Then $0<y-x<\pi$ since $\beta<y<\alpha+\pi$; $0<z-y<\pi$ since $y<\alpha+\pi<z<\gamma+\pi\le y+\pi$; and $\pi<z-x<2\pi$ since $\beta+\pi<z<\gamma+\pi<\alpha+2\pi$. So $b$ is in the interior of the triangle $xyz$. The $\ell^3$ choices give different triangles, and $\ell\ge\delta n/10$ for $n$ large.
+\end{proof}
+
+\subsection{The structure}
+For $b_0\in D$ and $r_1\in S\setminus\{b_0\}$ define two points $r_2$ and $q$ by
+\[
+\psi(\ld{r_1}{b_0},\Rt)=(\ld{b_0}{r_2},\Lt),\qquad \psi(\ld{b_0}{r_2},\Lt)=(\ld{r_2}q,\Rt).
+\]
+In words, $r_2$ is the first point met by the ray $b_0r_1$ rotating counterclockwise about $b_0$, and $q$ is the first point met by the ray $r_2b_0$ rotating clockwise about $r_2$. Both are defined because both sides of every line through $b_0$ contain points of $S$. The points $b_0,r_1,r_2,q$ are distinct: $r_2$ is left of $\ld{b_0}{r_1}$, so $r_1$ is right of $\ld{b_0}{r_2}$, whereas $q$ is left of it.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=1.15,>=Stealth]
+\coordinate (b) at (0,0); \coordinate (r1) at (3,0); \coordinate (r2) at (2.6,1.1); \coordinate (q) at (-1.2,0.75);
+\fill[blue!12] (b)--(3.9,0)--(3.9,1.65)--cycle;
+\begin{scope}\clip (-3.4,-1.6) rectangle (4,2.2);
+\fill[blue!12] (r2)--(b)--(-2.6,-1.1)--(-4.92,-2.082)--(-5,0.4)--cycle;
+\draw[dashed] (-3.4,0)--(4,0);
+\draw[dashed] (-3.9,-1.65)--(3.9,1.65);
+\draw[dashed] ($(r2)!-0.4!(q)$)--($(r2)!1.6!(q)$);
+\end{scope}
+\draw[->,thick] (r1)--(0.1,0);
+\draw[->,thick] (q)--(2.5,1.09);
+\fill (b) circle (2pt) node[below=2pt] {$b_0$};
+\fill (r1) circle (2pt) node[below=2pt] {$r_1$};
+\fill (r2) circle (2pt) node[above=2pt] {$r_2$};
+\fill (q) circle (2pt) node[above=2pt] {$q$};
+\node at (0.6,1.65) {$Z_2$};
+\node at (1.2,-1.0) {$Z_1$};
+\end{tikzpicture}
+\caption{The two ends of the construction. The shaded wedges contain no point of $S$. No point is both right of $\ld{r_1}{b_0}$ and right of $\ld q{r_2}$ (Lemma~\ref{split}). In the completion, $Z_1$ is the set of unused points left of $\ld{r_1}{b_0}$ and is attached before $r_1$; $Z_2$ is the set of the other unused points and is attached after $r_2$.}
+\label{fig:ends}
+\end{figure}
+
+\begin{lemma}\label{split}
+No point of $S$ is both right of $\ld{r_1}{b_0}$ and right of $\ld q{r_2}$.
+\end{lemma}
+\begin{proof}
+Let $z\in S$ be right of $\ld{r_1}{b_0}$ and $z\ne r_2$. The ray $b_0r_1$ turning counterclockwise by less than $\pi$ meets $z$, and it meets $r_2$ first; so $z$ is left of $\ld{b_0}{r_2}$. The points left of $\ld{b_0}{r_2}$ are those met by the ray $r_2b_0$ turning clockwise by less than $\pi$, and $q$ is the first one. So $z=q$ or $z$ is right of $\ld{r_2}q$, that is, left of $\ld q{r_2}$.
+\end{proof}
+
+We consider $20$-tuples of distinct points of $S$, written
+\[
+(u,\ v;\ b_1,A_1;\ b_2,A_2;\ b_0,A_0;\ b_3,A_3;\ r_1;\ c),\qquad A_k=(a_{k1},a_{k2},a_{k3}),
+\]
+with the following properties.
+\begin{enumerate}[label=(P\arabic*)]
+\item\label{P1} $uv\in H'$, where for each edge of $H'$ one direction $\ld uv$ has been chosen; $b_1\in D$ is left of $\ld uv$, and $b_2\in D$ is right of $\ld uv$.
+\item\label{P2} For $k=0,1,2,3$ the point $b_k$ is in the interior of the triangle $A_k$, and $a_{k,i+1}$ is right of $\ld{a_{ki}}{b_k}$ for $i=1,2,3$ (indices $i$ modulo $3$).
+\item\label{P3} $b_0,r_1,b_3,c\in D$; with $r_2$ and $q$ defined from $(b_0,r_1)$ as above, $b_3$ and $c$ are right of $\ld q{r_2}$, and $(c,b_3,q)=\Rt$.
+\end{enumerate}
+The second condition in \ref{P2} means that $a_{k1},a_{k2},a_{k3}$ are in counterclockwise order, since $(a,b,a')=\Rt$ is equivalent to $(b,a,a')=\Lt$. So every triangle around $b_k$ has a labelling as in \ref{P2}.
+
+\begin{lemma}\label{count}
+For $n$ large there are at least $c_0n^{20}$ such tuples, where $c_0>0$ depends only on $\eps$ and $t$.
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{Hprime} there are at least $|H'|(\kappa n)^2$ choices of $(u,v,b_1,b_2)$. By Lemma~\ref{triangles} there are at least $(\delta n/10)^3$ choices of each $A_k$ once $b_k$ is chosen. It remains to show that there are $\Omega(n^4)$ choices of $(b_0,r_1,b_3,c)$ as in \ref{P3}. Tuples with repeated points are $O(n^{19})$ in number.
+
+Let $\mu=\kappa/8$. For $b_0\in D$, Lemma~\ref{extreme} with $o=b_0$ and $Q=D\setminus\{b_0\}$ shows that all but at most $2\mu n+1$ points $r_1\in D\setminus\{b_0\}$ are such that at least $\mu n$ points of $D$ are right of $\ld{b_0}{r_1}$. These are the points of $D$ above the state $s=(\ld{r_1}{b_0},\Rt)$. The points above $\psi^2(s)=(\ld{r_2}q,\Rt)$ are those right of $\ld q{r_2}$. By Lemma~\ref{psi}\ref{psi-status}, a point that is above $s$ and not above $\psi^2(s)$ is in the back wedge of the step from $s$ or of the step from $\psi(s)$, or is one of $r_1,r_2,q,b_0$. By Lemma~\ref{psi}\ref{psi-inj} and \ref{psi-sum}, for every $K'>0$ all but at most $4n^2/K'$ pairs $(b_0,r_1)$ have at most $K'$ points in each of these two back wedges. With $K'=32/\kappa^2$ and $n$ large, the number of pairs $(b_0,r_1)$ for which at least $\mu n/2$ points of $D$ are right of $\ld q{r_2}$ is at least
+\[
+|D|\bigl(|D|-2\mu n-2\bigr)-\tfrac{4n^2}{K'}\ \ge\ \tfrac34\kappa^2n^2-2\kappa n-\tfrac18\kappa^2n^2\ \ge\ \tfrac12\kappa^2n^2 .
+\]
+Of any two of these points of $D$, exactly one ordering $(b_3,c)$ satisfies $(c,b_3,q)=\Rt$. So each such pair $(b_0,r_1)$ gives $\Omega(n^2)$ choices of $(b_3,c)$.
+\end{proof}
+
+Let $m_1$ be a constant, to be chosen in terms of $t$. The properties \ref{P1}--\ref{P3} define a set of $20$-tuples, since $r_2$ and $q$ are functions of $(b_0,r_1)$. By Theorem~\ref{erdos} with $r=20$, followed by Theorem~\ref{pramsey}, for $n$ large there are pairwise disjoint sets of size $m_1$, the parts
+\[
+U,\ V,\ B_k,\ A_{ki}\ (0\le k\le3,\ 1\le i\le3),\ R_1,\ G,
+\]
+such that every choice of one point in each part is a tuple with properties \ref{P1}--\ref{P3}, and such that \ref{H1} and \ref{H2} hold. (We write $A_{ki}$ for the part containing the points $a_{ki}$.)
+
+Choose $b_0\in B_0$ in the middle of the index order of $B_0$, and any $r_1\in R_1$. This fixes $r_2$ and $q$. Remove $r_2$ and $q$ from the parts if they belong to some. Each part loses at most two points, and $b_0$ still has at least $m_1/2-3$ elements of $B_0$ on each side in the index order. By \ref{P3}, for all $b\in B_3$ and $c\in G$,
+\begin{equation}\label{eq:exit}
+(c,b,q)=\Rt\quad\text{and}\quad c\text{ is right of }\ld q{r_2}.
+\end{equation}
+
+\subsection{Moves}
+We build a path $P_0$ from $r_1$ to $r_2$ whose letters alternate, starting with $\Lt$ at $r_1$. Its vertices with letter $\Lt$ are in $U$, the $A_{ki}$, $G$, or are $r_1,r_2$. Those with letter $\Rt$ are in $V$, the $B_k$, or are $q$. At each moment, the last two vertices are, in one order or the other, a point $x$ with letter $\Lt$, called the \emph{tail}, and a point $y$ with letter $\Rt$, called the \emph{head}. Let $z$ be the next vertex. If $y$ is last, the letter at $y$ is correct if $(x,y,z)=\Rt$; if $x$ is last, the letter at $x$ is correct if $(y,x,z)=\Lt$. By \eqref{eq:turn} the condition is the same in both cases:
+\begin{equation}\label{eq:rule}
+\text{the next vertex must be right of }\ld xy .
+\end{equation}
+It becomes the new tail if the head was last, and the new head if the tail was last. For $k\in\{0,1,2,3\}$ the following moves are allowed.
+\begin{enumerate}[label=(M\arabic*)]
+\item\label{M1} \emph{The head $b\in B_k$ is last and the tail $x$ is a point outside the parts $B_k,A_{k1},A_{k2},A_{k3}$.} For any $a_i\in A_{ki}$, $i=1,2,3$, the point $b$ is interior to the triangle $a_1a_2a_3$, so some $a_i$ is right of $\ld xb$, and we can go to it. If $x$ is in one of the parts, then by \ref{H2} the index $i$ depends only on the part of $x$ and on $k$.
+\item\label{M2} \emph{The tail $a\in A_{ki}$ is last and the head is $b\in B_k$.} By \ref{H1}, the points $b'\in B_k$ right of $\ld ab$ are those on one side of $b$ in the index order; this side depends only on $(k,i)$. We can go to any of them.
+\item\label{M3} \emph{The head $b\in B_k$ is last and the tail is $a\in A_{ki}$.} We can go to any point of $A_{k,i+1}$, by \ref{P2} (\emph{first form}). We can also go to any point $a'\in A_{ki}$ on one side of $a$ in the index order, by \ref{H1}; this side depends only on $(k,i)$ (\emph{second form}).
+\item\label{M4} \emph{Leaving.} Let $P$ be a part different from $B_k,A_{k1},A_{k2},A_{k3}$. There is an $i$ such that for all $a\in A_{ki}$ and $b\in B_k$ all points of $P$ are right of $\ld ab$. Indeed, for $p\in P$ the point $p$ is right of $\ld ab$ if and only if $a$ is left of $\ld pb$, and this open half-plane, bounded by a line through $b$, contains a vertex of each triangle around $b$; by \ref{H2} the answer depends only on $i$. So when the tail is in $A_{ki}$ and the head in $B_k$, we can go to any point of $P$: it becomes the new head if the tail was last, and the new tail if the head was last.
+\end{enumerate}
+We refer to $B_k\cup A_{k1}\cup A_{k2}\cup A_{k3}$ as the $k$-th \emph{cluster}. Alternating \ref{M2} and the first form of \ref{M3}, the tail runs cyclically through $A_{k1},A_{k2},A_{k3}$, so it reaches the $A_{ki}$ needed for \ref{M4} after at most three rounds; by one more use of \ref{M2} if necessary we can choose which of tail and head is last.
+
+\subsection{The path \texorpdfstring{$P_0$}{P0}}\label{sec:P0}
+\begin{enumerate}[label=\arabic*.]
+\item Start with $r_1$ (letter $\Lt$) and $b_0$ (letter $\Rt$). Enter $A_0$ by \ref{M1} with tail $r_1$, then make moves \ref{M2} and \ref{M3} in cluster $0$.
+\item Leave to $B_1$, new head $b_1\in B_1$, by \ref{M4}. Apply \ref{M1}, then \ref{M2} and \ref{M3} in cluster $1$.
+\item Leave to $U$, new tail $u_1\in U$, by \ref{M4}. The head is some $b_1'\in B_1$, and $u_1$ is last. Now go to $v_1\in V$. This is allowed: $v_1$ is right of $\ld{u_1}{b_1'}$ if and only if $b_1'$ is left of $\ld{u_1}{v_1}$, which holds by \ref{P1}.
+\item Continue with $u_2,v_2,\dots,u_t,v_t,u_{t+1}$, with $u_i\in U$ and $v_i\in V$. By \eqref{eq:rule} and \ref{H1}, each new $u_{i+1}$ must be on a given side of $u_i$ in the index order of $U$, and each new $v_{i+1}$ on a given side of $v_i$ in that of $V$. This part of the path has $2t$ edges $u_iv_i$, $v_iu_{i+1}$, all in $H'$.
+\item The tail $u_{t+1}$ is last and the head is $v_t$. Go to $b_2\in B_2$, which is right of $\ld{u_{t+1}}{v_t}$ by \ref{P1}. Apply \ref{M1}, then \ref{M2} and \ref{M3} in cluster $2$.
+\item Leave to $B_3$, new head $b_3\in B_3$, by \ref{M4}. Apply \ref{M1}, then \ref{M2} and \ref{M3} in cluster $3$. Leave to $G$, new tail $c\in G$, by \ref{M4}. The head is some $b_3'\in B_3$, and $c$ is last.
+\item Go to $q$, which is right of $\ld c{b_3'}$ by \eqref{eq:exit}; it is the new head. Finally go to $r_2$. This is allowed, since $r_2$ is right of $\ld cq$ if and only if $c$ is right of $\ld q{r_2}$, which holds by \eqref{eq:exit}.
+\end{enumerate}
+
+\paragraph{The vertices can be chosen distinct.}
+The sequence of parts visited is determined in advance, because each choice of an index $i$ above depends only on the constant orientations in \ref{H2}. (In step 1 the tail $r_1$ is in the part $R_1$.) Let $N=N(t)$ be a bound for the number of vertices of $P_0$, including the additional ones introduced in Section~\ref{sec:parity}; $N=2t+100$ is enough. Within one part, the constraints from \ref{M2}, from the second form of \ref{M3} and from step 4 each compare a new point with the last point used in the same part. So they form an up--down pattern on at most $N$ successive elements, and the points chosen in the other moves are unconstrained. Such a pattern is realised by distinct elements of any linear order with at least $N$ elements. For $B_0$ the first element $b_0$ is prescribed; since $b_0$ is in the middle of $B_0$, there is room on both sides. We take $m_1=10N+10$. The points $q$ and $r_2$ have been removed from the parts, and $r_1$ is the only point of $R_1$ that is used. So all vertices of $P_0$ are distinct.
+
+\subsection{Completion and parity}\label{sec:parity}
+Let $W=S\setminus P_0$, let $Z_1$ be the set of points of $W$ left of $\ld{r_1}{b_0}$, and $Z_2=W\setminus Z_1$. The points of $Z_2$ are right of $\ld{r_1}{b_0}$, so by Lemma~\ref{split} they are left of $\ld q{r_2}$. By Lemma~\ref{attach} we can attach a path on $Z_1$ before $r_1$ and a path on $Z_2$ after $r_2$. The turns are then $\Lt$ at $r_1$ and $\Lt$ at $r_2$, and all letters at points of $W$ can be prescribed. This gives a spanning path. It can be given code $w$ if and only if the letters of $P_0$ agree with those of $w$ at the corresponding places.
+
+The letter at $r_1$ is $w_{|Z_1|}$ and the letter at $r_2$ is $w_{n-1-|Z_2|}$. Since $b_0$ is $\delta$-deep, $|Z_1|$ and $|Z_2|$ are at least $\delta n-N\ge m_0+1$ for $n$ large. So the letters of $P_0$ correspond to indices in $[m_0+1,n-2-m_0]$, where $w$ alternates by \eqref{eq:alt}. The letters of $P_0$ alternate too, starting with $\Lt$. So the only condition left is
+\begin{equation}\label{eq:parity}
+w_{|Z_1|}=\Lt ,
+\end{equation}
+which depends only on the parity of $|Z_1|$. We show that $P_0$ can be modified so that $|Z_1|$ decreases by exactly one while $r_1,b_0,r_2,q$ stay the same.
+
+Consider the first move \ref{M2} in cluster $0$, which goes from $b_0$ to a point of $B_0$ on a prescribed side of $b_0$ in the index order. In both versions of $P_0$, make it a jump over more than $N$ elements, such that more than $N$ elements of $B_0$ remain beyond the point reached; this is possible since $m_1\geq 10N+10$. The later points of $P_0$ in $B_0$ form an up--down pattern with fewer than $N$ elements, and can be chosen at distance at most $N$ from the point reached. So all of them are on the same side of $b_0$ in the index order, and by \ref{H1}, applied to $R_1$ and $B_0$, they are all on the same side $h$ of the line $r_1b_0$.
+
+The point $b_0$ is in the interior of the triangles formed by $A_{01},A_{02},A_{03}$. So for some $i$ there is a point of $A_{0i}$ on the side of the line $r_1b_0$ opposite to $h$, and by \ref{H2}, applied to $R_1,B_0,A_{0i}$, all points of $A_{0i}$ are on this opposite side.
+
+In step 1 let the tail make at least one complete turn in cluster $0$, so that at some moment the tail is in $A_{0i}$ and the head in $B_0$ is last. At this moment we may insert two more vertices: a point $a'\in A_{0i}$, by the second form of \ref{M3}, and then a point $b'\in B_0$, by \ref{M2}. Afterwards the tail is again in $A_{0i}$ and the head in $B_0$ is again last, so the path can continue through the same sequence of parts as before. In the parts other than $A_{0i}$ and $B_0$ we take the same points as before. In $A_{0i}$ and $B_0$ the later points may have to be changed, but all points of $A_{0i}$ are on one side of the line $r_1b_0$, and all points of $B_0$ that we use after $b_0$ are on the side $h$. So the only effect on the number of vertices of $P_0$ left of $\ld{r_1}{b_0}$ comes from $a'$ and $b'$, which are on different sides: this number increases by exactly one. The number of points of $S$ left of $\ld{r_1}{b_0}$ does not change, so $|Z_1|$ decreases by exactly one.
+
+One of the two versions of $P_0$ satisfies \eqref{eq:parity}. It gives a spanning path with code $w$ that contains at least $2t\ge t$ edges of $H'\subseteq H$. This proves Proposition~\ref{mainlemma} for alternating codes, and with it Theorem~\ref{main}.\qed
+
+\begin{remark}
+The order in which the constants are chosen is: $\eps,t$; then $m_0,C,T$; then $\delta,K,\kappa',\kappa$; then $\mu,K',c_0$; then $N,m_1$; and finally $n_0$. Suppose that $w$ is as in \eqref{eq:alt}. For points in convex position no point is deep, so Lemma~\ref{Hprime} cannot hold. The proof then says that some good window contains $t$ states of $\mathcal M$, and Section~\ref{sec:moves} is not needed.
+\end{remark}
+
+\section{Concluding remarks}
+\paragraph{No rate.}
+The proof uses Theorems~\ref{erdos} and~\ref{pramsey}, and the resulting bound on $n_0(\eps)$ is of Ramsey type. We do not know whether $O(n^{2-c})$ paths suffice for some $c>0$, or even $O(n\log n)$ or $O(n)$. The good windows of Section~\ref{sec:rotation} involve no Ramsey argument; the losses come from Sections~\ref{sec:double} and~\ref{sec:moves}.
+
+\paragraph{Plane paths.}
+The paths built here may cross themselves, as in the conjecture of \cite{AEGSTW}. The question of Dumitrescu, Pach, Saghafian and Scott \cite[Problem~10]{DPSS} for plane zigzag paths is not settled here; a brief web search on 31 December 2026 found no answer to it.
+
+\paragraph{Verification.}
+The proof is not formalised. The repository contains the following programs and files; they use the numbering of an earlier write-up of the proof, \texttt{PROOF.md}, not that of this paper.
+\begin{itemize}
+\item \texttt{verify.py} tests Lemmas~\ref{extreme}, \ref{psi}, \ref{window}, \ref{shallow} and~\ref{split} in exact integer arithmetic on small random point sets. It also builds complete paths of the two shapes used in Sections~\ref{sec:double} and~\ref{sec:moves} and checks their codes, but it finds the middle part by random search and not by the construction in the text.
+\item The folder \texttt{review} contains programs written by the AI agents that reviewed the proof (see below). Some of them build the paths of Section~\ref{sec:moves} with the moves and the parity modification, on point sets planted so as to have the homogeneous parts.
+\item \texttt{Core.lean} checks in Lean the combinatorial core of Lemma~\ref{window}, of Lemma~\ref{split} and of move \ref{M1}. The properties of orientations and of the rotation step that it uses are hypotheses there and are not proved.
+\end{itemize}
+These checks support individual steps. They do not cover the counting in Lemmas~\ref{notgood}, \ref{Hprime} and~\ref{count}, or the use of Theorems~\ref{erdos} and~\ref{pramsey}, that is, the passage from a dense set $H$ to the homogeneous parts.
+
+\paragraph{Use of AI.}
+The proof was found and this text was written with the help of an AI system (Claude). Separate AI agents reviewed the proof. At the time of writing no human specialist has checked it, and comments are welcome. The part that most deserves a careful check is Section~\ref{sec:moves}, from the moves to the parity argument.
+
+\begin{thebibliography}{9}
+\bibitem{AEGSTW}
+T.~Anti\'c, M.~Elashmawi, J.~Gli\v{s}i\'c, M.~Saghafian, J.~Tkadlec and C.~Wenk,
+Turning codes of spanning paths in point sets,
+\href{https://arxiv.org/abs/2612.11185v1}{arXiv:2612.11185v1}, 7 December 2026.
+\bibitem{ADHNU}
+G.~Araujo, A.~Dumitrescu, F.~Hurtado, M.~Noy and J.~Urrutia,
+On the chromatic number of some geometric type Kneser graphs,
+\emph{Computational Geometry} \textbf{32} (2005), no.~1, 59--69.
+\bibitem{BF}
+J.~B\"ottcher and J.~Foniok,
+Ramsey properties of permutations,
+\href{https://arxiv.org/abs/1103.5686}{arXiv:1103.5686}.
+\bibitem{DPSS}
+A.~Dumitrescu, J.~Pach, M.~Saghafian and A.~Scott,
+Covering complete geometric graphs by monotone paths,
+\emph{Combinatorics and Number Theory} \textbf{15} (2026), no.~1, 73--82;
+\href{https://arxiv.org/abs/2507.10840}{arXiv:2507.10840}.
+\bibitem{Erdos64}
+P.~Erd\H os,
+On extremal problems of graphs and generalized graphs,
+\emph{Israel Journal of Mathematics} \textbf{2} (1964), 183--190.
+\bibitem{Flowers}
+L.~D.~Flowers,
+Turning codes of spanning paths: subquadratic convex coverings, computer-free frequency bounds, Walsh--Fourier symmetries, and convex decompositions,
+December 2026, \href{https://doi.org/10.5281/zenodo.25518349}{doi:10.5281/zenodo.25518349};
+\url{https://github.com/lflowers01/turning-codes-spanning-paths}.
+\bibitem{GRS}
+R.~L.~Graham, B.~L.~Rothschild and J.~H.~Spencer,
+\emph{Ramsey Theory}, 2nd edition, Wiley, New York, 1990.
+\bibitem{Smo}
+S.~Smorodinsky,
+A survey of Zarankiewicz problems in geometry,
+\href{https://arxiv.org/abs/2410.03702}{arXiv:2410.03702}.
+\end{thebibliography}
+\end{document}
